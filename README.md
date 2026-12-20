@@ -1,6 +1,8 @@
 # clojure-repl-nix
 
-Standalone `flake-parts` module for Clojure warm-REPL `numtide/devshell` commands, editor tooling packages, and optional `clj-skill` smoke checks.
+Standalone `flake-parts` module for Clojure warm-REPL `numtide/devshell` commands, editor tooling packages, and built-in `clj-skill` CLI and smoke checks.
+
+`clj-skill` is packaged directly in this flake (also exported as `packages.<system>.clj-skill` and `packages.<system>.default`) and enabled by default, so consumers do not need `agent-skills-nixpkgs` in `flake.lock`.
 
 Development-only inputs live in `dev/flake.nix` via `flake-parts` partitions so downstream consumers never inherit formatting or test inputs in root `flake.lock`.
 
@@ -40,13 +42,13 @@ Add `clojure-repl-nix` to your flake (or `dev/flake.nix` partition) and import `
         inputs.clojure-repl-nix.flakeModules.default
       ];
 
-      perSystem = { system, ... }: {
+      perSystem = _: {
         devshells.default.name = "my-clojure-project";
         clojureRepl = {
           enable = true;
           aliases = "-M:test:dev";
-          # Optional: enables `clj-skill`, `repl-eval`, `repl-test`, and `checks.clj-skill`.
-          # cljSkillPackage = inputs.agent-skills-nixpkgs.packages.${system}.clj-skill;
+          # Ships `clj-skill`, `repl-eval`, `repl-test`, and `checks.clj-skill` by default.
+          # Set `cljSkillPackage = null;` to opt out, or pass a custom package to override.
         };
       };
     };
@@ -57,19 +59,19 @@ Add `clojure-repl-nix` to your flake (or `dev/flake.nix` partition) and import `
 
 All options live under `perSystem` → `clojureRepl`:
 
-| Option            | Type             | Default                            | Description                                                                                                    |
-| ----------------- | ---------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `enable`          | `bool`           | `false`                            | Enable Clojure warm-REPL devshell commands and tooling.                                                        |
-| `devShellName`    | `str`            | `"default"`                        | Attribute name under `devshells` to augment with Clojure REPL commands and packages.                           |
-| `category`        | `str`            | `"repl"`                           | Devshell command category for Clojure REPL commands.                                                           |
-| `aliases`         | `str`            | `"-M:test:dev"`                    | Clojure CLI alias flag passed to `clojure`.                                                                    |
-| `middleware`      | `str`            | `"[cider.nrepl/cider-middleware]"` | nREPL middleware vector passed to `nrepl.cmdline`.                                                             |
-| `clojurePackage`  | `package`        | `pkgs.clojure`                     | Clojure CLI package used by REPL wrappers and added to the devshell.                                           |
-| `cljSkillPackage` | `nullOr package` | `null`                             | Optional `clj-skill` CLI package that enables `clj-skill`, `repl-eval`, `repl-test`, and `checks.<checkName>`. |
-| `enableLsp`       | `bool`           | `true`                             | Include `clojure-lsp` in devshell packages.                                                                    |
-| `enableKondo`     | `bool`           | `true`                             | Include `clj-kondo` in devshell packages.                                                                      |
-| `enableCheck`     | `bool`           | `true`                             | Create an offline `clj-skill` smoke check when `cljSkillPackage` is set.                                       |
-| `checkName`       | `str`            | `"clj-skill"`                      | Attribute name created under `checks`.                                                                         |
+| Option            | Type             | Default                            | Description                                                                                                                     |
+| ----------------- | ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `enable`          | `bool`           | `false`                            | Enable Clojure warm-REPL devshell commands and tooling.                                                                         |
+| `devShellName`    | `str`            | `"default"`                        | Attribute name under `devshells` to augment with Clojure REPL commands and packages.                                            |
+| `category`        | `str`            | `"repl"`                           | Devshell command category for Clojure REPL commands.                                                                            |
+| `aliases`         | `str`            | `"-M:test:dev"`                    | Clojure CLI alias flag passed to `clojure`.                                                                                     |
+| `middleware`      | `str`            | `"[cider.nrepl/cider-middleware]"` | nREPL middleware vector passed to `nrepl.cmdline`.                                                                              |
+| `clojurePackage`  | `package`        | `pkgs.clojure`                     | Clojure CLI package used by REPL wrappers and added to the devshell.                                                            |
+| `cljSkillPackage` | `nullOr package` | built-in `clj-skill`               | `clj-skill` CLI package that enables `clj-skill`, `repl-eval`, `repl-test`, and `checks.<checkName>`; set to `null` to opt out. |
+| `enableLsp`       | `bool`           | `true`                             | Include `clojure-lsp` in devshell packages.                                                                                     |
+| `enableKondo`     | `bool`           | `true`                             | Include `clj-kondo` in devshell packages.                                                                                       |
+| `enableCheck`     | `bool`           | `true`                             | Create an offline `clj-skill` smoke check when `cljSkillPackage` is set.                                                        |
+| `checkName`       | `str`            | `"clj-skill"`                      | Attribute name created under `checks`.                                                                                          |
 
 ## Verification
 

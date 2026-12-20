@@ -1,3 +1,4 @@
+{ clojureSkillsSrc }:
 {
   flake-parts-lib,
   ...
@@ -13,6 +14,10 @@
     }:
     let
       cfg = config.clojureRepl;
+      defaultCljSkillPackage = import ../pkgs/clj-skill.nix {
+        inherit pkgs;
+        src = clojureSkillsSrc;
+      };
       replRuntimeInputs = [
         cfg.clojurePackage
         pkgs.git
@@ -70,8 +75,9 @@
 
         cljSkillPackage = lib.mkOption {
           type = lib.types.nullOr lib.types.package;
-          default = null;
-          description = "Optional clj-skill CLI package, for example from agent-skills-nixpkgs.packages.<system>.clj-skill.";
+          default = defaultCljSkillPackage;
+          defaultText = lib.literalExpression "built-in clj-skill package from clojure-repl-nix";
+          description = "clj-skill CLI package used by clj-skill, repl-eval, repl-test, and checks.<checkName>. Set to null to opt out.";
         };
 
         enableLsp = lib.mkOption {

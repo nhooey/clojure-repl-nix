@@ -67,6 +67,7 @@
               root = ../.;
               fileset = lib.fileset.unions [
                 ../modules
+                ../pkgs
                 ../scripts
                 ../tests
               ];
@@ -81,11 +82,22 @@
               nix-unit \
                 --show-trace \
                 --eval-store "$TMPDIR/store" \
+                --argstr clojureSkillsSrc "${inputs.clojure-skills-src}" \
                 --argstr devshellSrc "${inputs.devshell}" \
                 --argstr flakePartsSrc "${inputs.flake-parts}" \
                 --argstr nixpkgsSrc "${inputs.nixpkgs}" \
                 --argstr system "${system}" \
                 ${src}/tests/unit.nix
+              touch "$out"
+            '';
+
+        clj-skill-package-smoke =
+          pkgs.runCommand "clj-skill-package-smoke"
+            {
+              nativeBuildInputs = [ self.packages.${system}.clj-skill ];
+            }
+            ''
+              bash ${../scripts/check-clj-skill.sh}
               touch "$out"
             '';
 

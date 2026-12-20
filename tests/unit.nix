@@ -1,4 +1,5 @@
 {
+  clojureSkillsSrc,
   devshellSrc,
   flakePartsSrc,
   nixpkgsSrc,
@@ -23,7 +24,9 @@ let
     };
     nixpkgs = nixpkgsFlake;
   };
-  selfModule = import ../modules/clojure-repl.nix;
+  selfModule = import ../modules/clojure-repl.nix {
+    inherit clojureSkillsSrc;
+  };
   syntheticConsumer = import ./synthetic-consumer.nix {
     devshellModule = devshell.flakeModule;
     flakePartsLib = flakeParts.lib;
