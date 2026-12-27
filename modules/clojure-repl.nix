@@ -38,6 +38,18 @@
         runtimeEnv = replRuntimeEnv;
         text = builtins.readFile ../scripts/clojure-repl-nrepl.sh;
       };
+      junitWrapper = pkgs.writeShellApplication {
+        name = cfg.junit.commandName;
+        runtimeInputs = [
+          cfg.clojurePackage
+          pkgs.coreutils
+        ];
+        runtimeEnv = {
+          CLOJURE_JUNIT_ALIASES = cfg.junit.aliases;
+          CLOJURE_JUNIT_PROJECT = cfg.junit.projectName;
+        };
+        text = builtins.readFile ../scripts/clojure-tests-junit.sh;
+      };
     in
     {
       options.clojureRepl = {
@@ -103,6 +115,34 @@
           default = "clj-skill";
           description = "Attribute name created under perSystem checks.";
         };
+
+        junit = {
+          enable = lib.mkEnableOption "Kaocha JUnit XML test runner command writing to XDG_CACHE_HOME";
+
+          aliases = lib.mkOption {
+            type = lib.types.str;
+            default = "-M:test";
+            description = "Clojure CLI alias flag passed to clojure when running Kaocha with JUnit XML output.";
+          };
+
+          projectName = lib.mkOption {
+            type = lib.types.str;
+            default = "clojure-project";
+            description = "Project subdirectory name under XDG_CACHE_HOME for default JUnit XML output.";
+          };
+
+          category = lib.mkOption {
+            type = lib.types.str;
+            default = "dev";
+            description = "Devshell command category for the JUnit XML test runner command.";
+          };
+
+          commandName = lib.mkOption {
+            type = lib.types.str;
+            default = "tests-junit";
+            description = "Devshell command name for the Kaocha JUnit XML test runner.";
+          };
+        };
       };
 
       config = lib.mkIf cfg.enable (
@@ -149,6 +189,12 @@
                   category = cfg.category;
                   help = "Run Clojure tests via CIDER nREPL";
                   command = ''exec clj-skill cider test "$@"'';
+                }
+                ++ lib.optional cfg.junit.enable {
+                  name = cfg.junit.commandName;
+                  category = cfg.junit.category;
+                  help = "Run Kaocha tests and write JUnit XML to XDG cache";
+                  package = junitWrapper;
                 };
             };
           })

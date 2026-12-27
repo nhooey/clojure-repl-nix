@@ -173,6 +173,52 @@ let
         );
       };
   };
+
+  withJunit = mkSyntheticFlake selfModule {
+    perSystem =
+      { config, ... }:
+      {
+        clojureRepl = {
+          enable = true;
+          clojurePackage = stubClojurePkg;
+          junit = {
+            enable = true;
+            projectName = "sample-project";
+          };
+        };
+        legacyPackages =
+          let
+            devCommands = builtins.filter (c: c.category == "dev") config.devshells.default.commands;
+            junitCmd = lib.findFirst (c: c.name == "tests-junit") null devCommands;
+          in
+          {
+            allCommandNames = map (c: c.name) config.devshells.default.commands;
+            devCommandNames = map (c: c.name) devCommands;
+            junitPackage = junitCmd.package;
+          };
+      };
+  };
+
+  withCustomJunit = mkSyntheticFlake selfModule {
+    perSystem =
+      { config, ... }:
+      {
+        clojureRepl = {
+          enable = true;
+          clojurePackage = stubClojurePkg;
+          junit = {
+            enable = true;
+            aliases = "-M:test:ci";
+            projectName = "custom-project";
+            category = "test";
+            commandName = "kaocha-junit";
+          };
+        };
+        legacyPackages.testCommandNames = map (c: c.name) (
+          builtins.filter (c: c.category == "test") config.devshells.default.commands
+        );
+      };
+  };
 in
 {
   tests = {
@@ -307,6 +353,29 @@ in
         "repl-test"
       ];
     };
+
+    testJunitDisabledByDefault = {
+      expr = builtins.elem "tests-junit" withDefaults.legacyPackages.${system}.allCommandNames;
+      expected = false;
+    };
+
+    testJunitEnabledAddsTestsJunitCommand = {
+      expr = {
+        devCommands = withJunit.legacyPackages.${system}.devCommandNames;
+        hasTestsJunit = builtins.elem "tests-junit" withJunit.legacyPackages.${system}.allCommandNames;
+        packageName = withJunit.legacyPackages.${system}.junitPackage.name;
+      };
+      expected = {
+        devCommands = [ "tests-junit" ];
+        hasTestsJunit = true;
+        packageName = "tests-junit";
+      };
+    };
+
+    testJunitCustomOptionsConfigureCategoryAndCommand = {
+      expr = withCustomJunit.legacyPackages.${system}.testCommandNames;
+      expected = [ "kaocha-junit" ];
+    };
   };
 
   clojureReplSkillCheck = withDefaults.checks.${system}.clj-skill;
@@ -317,6 +386,7 @@ in
         nativeBuildInputs = [
           withDefaults.legacyPackages.${system}.replPackage
           withDefaults.legacyPackages.${system}.replNreplPackage
+          withJunit.legacyPackages.${system}.junitPackage
         ];
       }
       ''
